@@ -1,0 +1,41 @@
+name: Publish signed iPC 1.4.0.37 installers
+on:
+  push:
+    branches: [store-installers-1.4.0.37]
+    paths: [.github/workflows/store-installers-1.4.0.37.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'icechilla95/iPC-Windows' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Check published release hashes and commit direct Store downloads
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/store-installers-1.4.0.37
+          git init -q
+          git remote add origin https://github.com/icechilla95/iPC-Windows.git
+          git fetch -q --depth 1 origin "$GITHUB_REF"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p installers/1.4.0.37
+          cd installers/1.4.0.37
+          cat > SHA256SUMS.txt <<'END'
+          c0a55bd445a42d2d186ee96d8966bec5458b7136576a975dd77fd541b9e0b72b  iPC-Me-1.4.0.37-x64.msi
+          b0b173b886c45d9e51cb749a6e4a76019b95711745268a0766390dddbee2aa9f  iPC-Me-1.4.0.37-arm64.msi
+          END
+          for arch in x64 arm64; do
+            name="iPC-Me-1.4.0.37-$arch.msi"
+            curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --max-time 120 --retry 2 -o "$name" "https://github.com/icechilla95/iPC-Windows/releases/download/v1.4.0.37-signed/$name"
+          done
+          sha256sum --check --strict SHA256SUMS.txt
+          git add -- SHA256SUMS.txt iPC-Me-1.4.0.37-x64.msi iPC-Me-1.4.0.37-arm64.msi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Host verified iPC Me 1.4.0.37 packages for Microsoft Store"
+          gh auth setup-git --hostname github.com
+          git push origin "HEAD:$GITHUB_REF"
+          git rev-parse HEAD
