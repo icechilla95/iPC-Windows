@@ -1,0 +1,2 @@
+f3698683915b9cfe59acd23455ff4f2a9e29c89950fd9c3ff2f8219fbfec14a7  iPC-Me-1.4.0.42-x64.msi
+82f6b110f2813dfada6e78f0c73b6edc50dc7fab3bf3065f2bd1249c9bfa05fa  iPC-Me-1.4.0.42-arm64.msi
